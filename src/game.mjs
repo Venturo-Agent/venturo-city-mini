@@ -211,7 +211,7 @@ export function mountMini(container,connection=null){
        action('join','重新加入','people')+alt('close','繼續單人'))
    }else if(connection){
      show('people','朋友來訪','people',
-       '<p>在 Muse 的私人空間選單裡點「Invite collaborators」，從 Connections 邀請朋友。</p><p class="muted">各自進入同一房，選擇一起玩。會共用位置、衣色、揮手及任務。旁觀者只能看進度。離開後回到單人存檔。</p>'+action('join','一起玩','people')+alt('close','繼續單人'))
+       '<p>房主在 Muse 右上角點「⋯」→「邀請協作者」，選已連結的朋友，給 Can use 權限。</p><p class="muted">朋友接受後，兩人進同一間房，按「一起玩」。會共用位置、衣色、揮手及任務。旁觀者只能看進度。離開後回到單人存檔。</p>'+action('join','一起玩','people')+alt('close','繼續單人'))
    }else{
      show('people','朋友來訪','people',
        '<p>在同一台電腦開兩個分頁，一起找道具、揮手和合照</p><p class="muted">跨裝置同玩需在私人 Muse Space 裡邀請朋友。這個按鈕只開本機分頁。</p>'+action('pair','開啟訪客分頁','people')+alt('close','繼續單人'))
@@ -279,7 +279,7 @@ export function mountMini(container,connection=null){
  }
  function help(){
    show('help','漫途市 Mini','star',
-    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.1 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
+    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.2 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
  }
  const notebook=journal({root,bridge,capabilities,show,close,note,button:action,alt,scope:visit?'guest':'owner',guest:!!visit,clue:()=>place().labels.find((_,i)=>!(mask()&(1<<i)))})
  function click(command){

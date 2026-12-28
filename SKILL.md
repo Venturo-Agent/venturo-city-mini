@@ -9,9 +9,9 @@ Install only at the request of the Space owner. Use the owner's language. Keep t
 
 ## Get the game
 
-This is version 1.0.1. A source checkout is for developers. The ready-to-use [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini-muse.zip) contains `space/`, `SKILL.md`, the two licenses and `SHA256SUMS`. If you are reading this in the source repository, get the package first. A copy can also be built with `npm ci --ignore-scripts`, `npm run build` and `npm run pack:space` in a separate development environment.
+This is version 1.0.2. A source checkout is for developers. The ready-to-use [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini-muse.zip) contains `space/`, `SKILL.md`, the two licenses and `SHA256SUMS`. If you are reading this in the source repository, get the package first. A copy can also be built with `npm ci --ignore-scripts`, `npm run build` and `npm run pack:space` in a separate development environment.
 
-Download only if allowed. Extract in a fresh folder. Check the archive against the [release checksums](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/SHA256SUMS) or a digest supplied separately by the owner. Check the extracted files against the enclosed list. These hashes detect accidental changes. They do not prove who authored the package. Stop if a check fails. No custom installer, account connector or command on a live database is needed.
+Download only if allowed. Extract in a fresh folder. Check the archive against the [release checksums](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/SHA256SUMS) or a digest supplied separately by the owner. Check the extracted files against the enclosed list. These hashes detect accidental changes. They do not prove who authored the package. Stop if a check fails. No custom installer, account connector or command on a live database is needed.
 
 ## Create one private Space
 
@@ -23,11 +23,13 @@ Download only if allowed. Extract in a fresh folder. Check the archive against t
 
 ## Updating an existing copy
 
-Update only if the owner explicitly asks. Match the game, version, and target first. For an unmodified 1.0.0 TypeScript copy, verify the package and replace only `client/src/game.js` with `space/client/src/game.js`. Rebuild using the normal platform workflow. Preserve existing data and do not repeat migrations. Keep a way to undo the code change. If the game module has local edits, stop and ask how to merge them. Keep sharing settings unchanged. With no roster, the game still checks private access through the server. The two-person menu lets the player refresh progress manually. Test joining and leaving only as authorized. Do not invite other users.
+Update only if the owner explicitly asks. Match the game, version and target first. For a 1.0.0 or 1.0.1 TypeScript copy, verify the new package. Compare `server/src/actions.ts` and `client/src/game.js` in the current Space with their originals from the verified previous release. Back them up. Replace only those two files with their counterparts under `space/` in the new package. Skip files already identical to the new release. If either has other local changes, stop and ask how to merge them.
+
+Rebuild using the normal platform workflow. Preserve data, migrations and sharing settings. Keep a way to restore the previous files. With no roster, the game still checks private access through the server. The two-person menu lets the player refresh progress manually. Test joining and leaving only as authorized. Do not invite other users.
 
 ## Compatibility
 
-The shared edition uses `OneScreen`, `subscribeSpaceViewer`, `createActionClient`, verified `ctx.viewer` and `ctx.invalidateQueries()`. The release is tested with a local simulation. When the necessary SDK or storage is unavailable, preserve the security checks. If the owner accepts single player, use the self-contained [offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini.html) as the entry HTML of a private static Space instead. Prefer the same new Space where possible. Do not silently create another Space. State clearly that this edition only has same-browser practice and single player. Do not publish a web copy.
+The shared edition uses `OneScreen`, `subscribeSpaceViewer`, `createActionClient`, verified `ctx.viewer` and `ctx.invalidateQueries()`. The release is tested with a local simulation. When the necessary SDK or storage is unavailable, preserve the security checks. If the owner accepts single player, use the self-contained [offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini.html) as the entry HTML of a private static Space instead. Prefer the same new Space where possible. Do not silently create another Space. State clearly that this edition only has same-browser practice and single player. Do not publish a web copy.
 
 ## Data
 

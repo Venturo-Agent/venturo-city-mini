@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 import { createInterface } from 'node:readline'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { court } from './fixture.mjs'
-const fixture=court()
+const fixture=court({libsql:true})
 const output=process.argv[2]
 const app=await build({
   stdin:{contents:`

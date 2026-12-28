@@ -9,6 +9,29 @@ const find=(item,round=0)=>({op:'collect',round,item})
 const reset={op:'reset',round:0}
 const move={op:'pose',pose:{x:1,z:0,palette:3,wave:0}}
 
+test('Drizzle libSQL 第一次進空房可讀取，讀取不寫入，之後仍可同房與收集',async t=>{
+  const {db,client,changes}=court({libsql:true})
+  t.after(()=>db.close())
+  const me=client(owner), friend=client(peer), guest=client({...peer,role:'view'})
+  const empty={round:0,revision:0,mask:0,players:[]}
+  for(const name of ['lodge','cafe','library']){
+    assert.deepEqual(await me.read(name),{...empty,access:'host'})
+    assert.deepEqual(await friend.read(name),{...empty,access:'play'})
+    assert.deepEqual(await guest.read(name),{...empty,access:'watch'})
+  }
+  assert.equal(changes(),0)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM mini_trails').get().n,0)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM mini_visitors').get().n,0)
+  await assert.rejects(guest.act(move))
+  await me.act(move)
+  assert.deepEqual((await friend.read()).players,[{actor:'owner',...move.pose}])
+  assert.equal((await friend.act(find(1))).mask,2)
+  assert.equal((await me.read()).mask,2)
+  await me.act({op:'leave'})
+  assert.deepEqual((await friend.read()).players,[])
+  assert.equal((await me.read('cafe')).mask,0)
+})
+
 test('不同人同時找兩件，重複只計一次，舊回合無法寫進新回合',async()=>{
   const {client,changes,db}=court(), me=client(owner), friend=client(peer)
   assert.equal((await me.read()).mask,0)

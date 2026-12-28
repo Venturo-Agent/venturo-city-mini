@@ -35,7 +35,7 @@ function caller(ctx:Ctx){
 
 async function read(ctx:Ctx, name:string) {
   const {access,actor}=caller(ctx), db=ctx.db(), space=ctx.slug
-  const progress=await db.get<{round:number;revision:number;mask:number}>(sql`
+  const [progress]=await db.all<{round:number;revision:number;mask:number}>(sql`
     SELECT round, revision, mask FROM mini_trails WHERE space=${space} AND room=${name}`)
   const players=await db.all<{actor:string;x:number;z:number;palette:number;wave:number}>(sql`
     SELECT actor,x,z,palette,wave FROM mini_visitors
