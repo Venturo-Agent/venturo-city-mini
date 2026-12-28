@@ -13,6 +13,13 @@ const stills={lodge,cafe,library}
 
 const icons={lodge:'plane',cafe:'cup',library:'book'}
 const times=['午後','黃昏','星夜'], skies=['sun','sunset','moon']
+const issues={
+ viewer:'Muse 尚未提供玩家身分。請從自己的私人空間或已接受的邀請進入。',
+ read:'無法讀取共同房間的進度，請稍後再試。',
+ pose:'旅人的位置沒有同步成功，請重新加入。',
+ progress:'尚未確認這次收集或重玩。重新加入後，請先查看共同進度。',
+ format:'房間資料不完整，請重新開啟這個空間。',
+}
 const btn=(id,title,label='',glyph='',style='disk',other='')=>`<button type="button" data-do="${id}" title="${title}" aria-label="${title}" class="${style}" ${other}>${glyph?icon(glyph):''}${label}</button>`
 const action=(id,title,glyph='',style='primary')=>btn(id,title,title,glyph,style)
 const alt=(id,title,glyph='')=>action(id,title,glyph,'secondary')
@@ -53,7 +60,7 @@ export function mountMini(container,connection=null){
  const on=(el,key,fn)=>el.addEventListener(key,fn,{signal:controller.signal})
  const bridge=createBridge()
  let stage,panel='',toastTimer,hintTimer,party,channel,shared,joinedRoom,dead=false
- let wave=0,rewarded=0,lastProgress,coordinates=[],pendingItem
+ let wave=0,rewarded=0,lastProgress,coordinates=[],pendingItem,joinIssue=''
  const mask=()=>shared?shared.mask:state.masks[state.room]
  const earned=()=>party?rewarded:state.earned
  const watching=()=>party&&(!shared||shared.access==='watch')
@@ -118,7 +125,7 @@ export function mountMini(container,connection=null){
    const sun=$('[data-do=sky]')
    sun.innerHTML=icon(skies[state.theme])
    sun.title=times[state.theme]+' · 切換至'+times[(state.theme+1)%3]
-   friends.innerHTML=icon('people')+(shared?'<b class="num">'+shared.online+'</b>':'')
+   friends.innerHTML=icon('people')+(shared&&shared.online!==null?'<b class="num">'+shared.online+'</b>':'')
    friends.dataset.on=String(!!party)
    const title=done?p.stamp+'印章到手':p.quest
    main.innerHTML=`<span class="ticket">${icon(done?'stamp':icons[state.room])}</span>
@@ -133,7 +140,8 @@ export function mountMini(container,connection=null){
    }else stageLess()
    if(shared){
      const mode=channel?.type==='local'?'本機雙人':'Muse'
-     tip(mode+'  ·  '+(shared.access==='watch'?'旁觀中':stage?(shared.players.length+1)+' 人同房':'共享任務')+'  ·  '+(shared.online)+' 人在線',0)
+     const status=shared.access==='watch'?'旁觀中':stage&&shared.online!==null?(shared.players.length+1)+' 人同房':'共同收集'
+     tip(mode+'  ·  '+status+'  ·  '+(shared.online===null?'名單暫缺':shared.online+' 人在線'),0)
    }
  }
  function completed(){
@@ -192,10 +200,15 @@ export function mountMini(container,connection=null){
  function people(){
    if(party){
      const label=channel.type==='local'?'本機雙人':'Muse 私人空間'
+     const presence=shared?.online===null?'未取得在線名單':shared?.online+' 人在線'
      show('people','朋友來訪','people',`<h3>${label}</h3>
-       <p>${shared?shared.online+' 人在線 · '+(shared.access==='watch'?'旁觀中':'共同收集 '+count(mask())+' / 3'):'連線中…'}</p>
+       <p>${shared?presence+' · '+(shared.access==='watch'?'旁觀中':'共同收集 '+count(mask())+' / 3'):'連線中…'}</p>
+       ${shared?.online===null?'<p class="muted">目前看不到其他旅人，可手動更新共同進度。</p>'+action('refresh-room','更新進度'):''}
        <p class="muted">離開後回到單人進度，手帳與照片不會同步</p>
        ${alt('alone','結束這次來訪')}${action('close','回房間')}`)
+   }else if(connection&&joinIssue){
+     show('people','朋友來訪','people','<h3>已回到單人模式</h3><p role="alert">'+joinIssue+'</p>'+
+       action('join','重新加入','people')+alt('close','繼續單人'))
    }else if(connection){
      show('people','朋友來訪','people',
        '<p>在 Muse 的私人空間選單裡點「Invite collaborators」，從 Connections 邀請朋友。</p><p class="muted">各自進入同一房，選擇一起玩。會共用位置、衣色、揮手及任務。旁觀者只能看進度。離開後回到單人存檔。</p>'+action('join','一起玩','people')+alt('close','繼續單人'))
@@ -211,9 +224,20 @@ export function mountMini(container,connection=null){
    tip('')
    paint()
  }
+ function lostRoom(reason,status){
+   if(dead)return
+   disconnect()
+   if(!connection){note('本機雙人已中斷，請重新開啟訪客分頁。');return}
+   const message=[401,403].includes(status)?'請用有權使用這個私人空間的帳號進入。':issues[reason]||issues.read
+   joinIssue=message+(status?'（'+status+'）':'')
+   // Leave the journal, any unsent form, or a photo open.
+   if(!dialog.open||panel==='people')people()
+   else note('已回到單人模式，請在「朋友來訪」查看連線狀態。')
+ }
  function connect(adapter){
    if(!adapter||party)return
    close()
+   joinIssue=''
    channel=adapter
    joinedRoom=state.room
    tip('正在加入…',0)
@@ -237,9 +261,9 @@ export function mountMini(container,connection=null){
          else note(data.mask===0?'旅人們開始新一輪。':'旅伴找到了新物品！')
          if(data.mask===7&&!dialog.open)completed()
        }
-     },()=>{disconnect();close();note('沒有連上共同房間，已回到單人模式。',4400)})
+     },lostRoom)
      paint()
-   }catch{disconnect();note('此環境目前無法加入共同房間。')}
+   }catch{lostRoom('viewer')}
  }
  function pose(value){party?.sendPose({...value,wave})}
  function waveHello(){
@@ -255,7 +279,7 @@ export function mountMini(container,connection=null){
  }
  function help(){
    show('help','漫途市 Mini','star',
-    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.0 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
+    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.1 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
  }
  const notebook=journal({root,bridge,capabilities,show,close,note,button:action,alt,scope:visit?'guest':'owner',guest:!!visit,clue:()=>place().labels.find((_,i)=>!(mask()&(1<<i)))})
  function click(command){
@@ -290,6 +314,16 @@ export function mountMini(container,connection=null){
        }catch{disconnect();note('無法開啟本機雙人。')}
      },
      join:()=>connect(connection),
+     'refresh-room':async()=>{
+       const current=party,control=$('[data-do="refresh-room"]')
+       if(!current||!control)return
+       control.disabled=true
+       const task=current.refresh()
+       if(task)await task
+       if(current!==party||!dialog.open||panel!=='people')return
+       control.disabled=false
+       note(task?'已更新共同進度。':'正在讀取進度…')
+     },
      alone:()=>{close();disconnect();note('回到自己的房間了。')}
    }
    if(Object.hasOwn(handlers,key))handlers[key]()

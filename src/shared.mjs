@@ -82,13 +82,17 @@ export function localParty(token,host) {
 }
 
 function checked(state,view){
-  if(!view?.you||!Array.isArray(view.present)||!state||
+  if(!state||
      !Number.isSafeInteger(state.round)||state.round<0||
      !Number.isSafeInteger(state.revision)||state.revision<0||
      !Number.isInteger(state.mask)||state.mask<0||state.mask>7||
      !['host','play','watch'].includes(state.access)||!Array.isArray(state.players))
     throw Error('無法確認空間狀態')
-  const others=new Set(view.present.filter(p=>p.id!==view.you.id&&p.role!=='view')
+  // A successful signed action confirms access. The optional presence list
+  // only describes who is here. Never infer attendance from old coordinates.
+  const present=view?.you&&Array.isArray(view.present)&&view.present.some(p=>p?.id===view.you.id)
+    ?view.present:null
+  const others=new Set((present||[]).filter(p=>p?.id&&p.id!==view.you.id&&p.role!=='view')
     .map(p=>p.owner?'owner':'peer:'+p.id))
   const players=[]
   for(const p of state.players){
@@ -96,17 +100,26 @@ function checked(state,view){
     if(pose&&others.delete(p.actor))players.push({actor:p.actor,...pose})
   }
   return {round:state.round,revision:state.revision,mask:state.mask,
-    access:!view.you.owner&&view.you.role==='view'?'watch':state.access,
-    players,online:view.present.length}
+    access:!view?.you?.owner&&view?.you?.role==='view'?'watch':state.access,
+    players,online:present?.length??null}
 }
 
 // Serialize requests and coalesce viewer notifications. A late reply for an
 // old room cannot change the new one. Pose writes are never sent per frame.
 export function joinSpace(adapter,room,initial,changed,failed) {
   if(!ids.includes(room))throw Error('未知房間')
+  const signed=adapter.type==='space'
   let live=true,viewer=null,state=null,stop=null,watchdog,pumpTimer,pendingPose=null,posting=false,latest=initial
   let pendingRead=false,serial=Promise.resolve(),joined=false,lastPose=0
-  function queue(operation) {
+  let priorViewer
+  // Only a local category and numeric HTTP status reach the UI.
+  function fail(kind,error) {
+    if(!live)return
+    close(false)
+    const status=error?.status
+    failed(kind,Number.isInteger(status)&&status>=400&&status<600?status:undefined)
+  }
+  function queue(kind,operation) {
     serial=serial.then(async()=>{
       if(!live)return
       let timeout
@@ -117,12 +130,13 @@ export function joinSpace(adapter,room,initial,changed,failed) {
         ])
         return result
       }finally{clearTimeout(timeout)}
-    }).catch(()=>{if(live){close(false);failed()}})
+    }).catch(error=>fail(kind,error))
     return serial
   }
   function update(data) {
     if(!live)return
-    const next=checked(data,viewer)
+    let next
+    try{next=checked(data,viewer)}catch{fail('format');return}
     if(state&&next.revision<state.revision)return
     state=next;clearTimeout(watchdog)
     changed(next)
@@ -130,9 +144,9 @@ export function joinSpace(adapter,room,initial,changed,failed) {
     if(state.access==='watch')joined=false
   }
   function refresh() {
-    if(pendingRead||!live)return
+    if(pendingRead||!live||(!signed&&!viewer))return
     pendingRead=true
-    queue(async()=>{
+    return queue('read',async()=>{
       pendingRead=false
       update(await adapter.read({room}))
     })
@@ -147,7 +161,7 @@ export function joinSpace(adapter,room,initial,changed,failed) {
       const p=pendingPose;pendingPose=null
       if(!p||!live||state?.access==='watch')return
       lastPose=Date.now();posting=true
-      queue(async()=>{
+      queue('pose',async()=>{
         if(state.access==='watch')return
         update(await adapter.act({room,op:'pose',pose:p}))
       }).finally(()=>{
@@ -161,7 +175,7 @@ export function joinSpace(adapter,room,initial,changed,failed) {
     if(op!=='reset'&&!(op==='collect'&&[0,1,2].includes(item)))return false
     const cmd={room,op,round:state.round}
     if(op==='collect')cmd.item=item
-    queue(async()=>{
+    queue('progress',async()=>{
       if(state.access!=='watch')update(await adapter.act(cmd))
     })
     return true
@@ -174,22 +188,34 @@ export function joinSpace(adapter,room,initial,changed,failed) {
       if(adapter.type==='local'){try{adapter.act({room,op:'leave'})}catch{}}
       else serial.then(()=>adapter.act({room,op:'leave'})).catch(()=>{})
     }
-    stop?.()
+    try{stop?.()}catch{}
   }
-  watchdog=setTimeout(()=>{if(live&&!state){close(false);failed()}},12000)
+  if(!signed)watchdog=setTimeout(()=>{if(!viewer)fail('viewer')},12000)
   try{
-    stop=adapter.subscribe(view=>{
+    stop=adapter.subscribe((view,event)=>{
       if(!live)return
       if(!view?.you){
-        if(viewer){close(false);failed()}
+        if(!signed){if(viewer)fail('viewer');return}
+        const lostPresence=!!viewer
+        viewer=null
+        if(lostPresence||event?.type==='change')refresh()
         return
       }
+      if(priorViewer&&priorViewer!==view.you.id){fail('viewer');return}
+      priorViewer=view.you.id
+      clearTimeout(watchdog)
       viewer=view
       if(state&&!view.you.owner&&view.you.role==='view'){
         state={...state,access:'watch'};changed(state)
       }
       refresh()
     })
-  }catch(e){close(false);throw e}
-  return {act,sendPose,close}
+    if(!live)stop?.()
+  }catch(e){
+    if(!signed){close(false);throw e}
+  }
+  // Some private Spaces never emit a roster. The server still authenticates
+  // every action with ctx.viewer, including this first read and manual retries.
+  if(signed)refresh()
+  return {act,sendPose,refresh,close}
 }

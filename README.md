@@ -4,7 +4,7 @@
 
 ![A traveler and a white fox in the mountain lodge](docs/lodge.png)
 
-[Download the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.0/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.0/venturo-mini-muse.zip) · [English guide](docs/english.md) · [API](docs/api.md)
+[Download the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini-muse.zip) · [English guide](docs/english.md) · [API](docs/api.md)
 
 ## 在 Muse 裡玩
 
@@ -12,9 +12,11 @@
 
 > 請從 https://github.com/Venturo-Agent/venturo-city-mini 依 SKILL.md 安裝「漫途市 Mini」，建立一個私人遊戲空間，放到我的 Muse 側欄。若已經有同一個遊戲，請給我原來的入口。不要公開、邀人或改其他空間。
 
-也可以把 [Muse 安裝包](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.0/venturo-mini-muse.zip)交給 Muse，請它依包內說明建立私人 Space。保留平台原本的確認步驟。要自己檢查內容，可先看[安裝與資料範圍](SKILL.md)和[多人原理](docs/muse.md)。
+也可以把 [Muse 安裝包](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini-muse.zip)交給 Muse，請它依包內說明建立私人 Space。保留平台原本的確認步驟。要自己檢查內容，可先看[安裝與資料範圍](SKILL.md)和[多人原理](docs/muse.md)。
 
-**驗證範圍**　遊戲在瀏覽器可獨立遊玩。共享版以兩個獨立瀏覽器環境、模擬身分和事件、實際 React 入口、遊戲程式及 SQLite 資料庫測過。仍需在自己的 Muse 確認當前 SDK、權限、圖形與同步表現。
+**已有第一版**　v1.0.1 修正獨自進房等待在線名單的問題。請 Muse 先確認這是未改過的同一款遊戲，核對安裝包後，在原有 Space 更新 `client/src/game.js` 並重建即可。無需重跑資料庫遷移。自己改過程式時，請先保留並合併修改。
+
+**驗證範圍**　已在一個私人 Muse Space 打開三間房。在本機另以兩個獨立瀏覽器環境、模擬身分和事件、實際 React 入口、遊戲程式及 SQLite 資料庫測試共同收集。真實跨帳號連線及各裝置表現仍需在自己的 Muse 確認。
 
 ## 在瀏覽器裡玩
 
@@ -44,7 +46,7 @@
 - **私人 Muse Space**　房主從「Invite collaborators」選已連結的朋友，使用「Can use」。朋友接受後，雙方在同一間房按右上雙人圖示，選「一起玩」。可共同集物、換裝和揮手。旁觀者只能看進度。共享重玩由房主發起。平台的 [私人邀請與公開副本規則](https://www.meta.com/help/superintelligence/2074655449783957/)分開運作。
 - **本機雙人**　按雙人圖示 →「開啟訪客分頁」，把同一瀏覽器的兩個分頁並排。透過 BroadcastChannel 示範，同裝置內遊玩，離開後回到單人進度。若分頁間不能通訊，請用下方本機預覽。
 
-單人進度及手帳存於本機。共用電腦請避免輸入私密資料。不要把本機網址當成好友的連線網址。開啟遊戲不會自動把資料送往外部連接器。
+顯示「名單暫缺」時，私人房間仍可共用進度。點「朋友來訪 → 更新進度」手動查看。單人進度及手帳存於本機。共用電腦請避免輸入私密資料。不要把本機網址當成好友的連線網址。開啟遊戲不會自動把資料送往外部連接器。
 
 ## 從這裡開始改
 

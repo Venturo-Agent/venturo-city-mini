@@ -85,6 +85,65 @@ def test(browser):
             assert host.wait(timeout=10)==0
             for page in pages.values():page.context.close()
 
+def roster_optional(browser):
+    """A missing SDK roster never substitutes for authorization by the actual action."""
+    with tempfile.TemporaryDirectory() as td:
+        address=Path(td)/'fixture.html'
+        host=subprocess.Popen(['node','tests/space-host.mjs',str(address)],cwd=ROOT,
+            text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True,locale='zh-TW')
+        try:
+            assert host.stdout.readline().strip()=='ready'
+            calls=[];errors=[];failure=['read'];positions=[]
+            def forward(method,args):
+                calls.append(args.get('op',method))
+                if args.get('op')=='pose':
+                    positions.append((args['pose']['x'],args['pose']['z']))
+                if method in failure:raise ValueError('private server detail')
+                host.stdin.write(json.dumps({'who':'owner','role':'edit','method':method,'args':args})+'\n')
+                host.stdin.flush()
+                return json.loads(host.stdout.readline())['value']
+            page=ctx.new_page()
+            page.on('pageerror',lambda err:errors.append(str(err)))
+            page.on('request',lambda req:errors.append('network') if req.url.startswith('http') else None)
+            page.add_init_script('window.fakeViewer=null')
+            page.expose_function('callAction',forward)
+            page.goto(address.as_uri(),wait_until='domcontentloaded');ready(page)
+            press(page,'people');press(page,'join')
+            expect(page.locator('[role=alert]')).to_contain_text('無法讀取')
+            assert calls==['read'] and 'private server detail' not in page.locator('dialog').inner_text()
+            press(page,'close');press(page,'people')
+            expect(page.locator('[role=alert]')).to_be_visible()
+            failure.clear()
+            press(page,'join')
+            expect(page.locator('.hint')).to_contain_text('名單暫缺')
+            expect(page.locator('.num')).to_have_count(0)
+            press(page,'people')
+            press(page,'refresh-room')
+            expect(page.locator('dialog .status')).to_have_text('已更新共同進度。')
+            shot(page,'no-roster')
+            assert len(positions)==1,positions
+            press(page,'close')
+            press(page,'find/0')
+            page.wait_for_function('window.VenturoRoom.room().mask===1',timeout=30000)
+            person={'id':'owner','role':'edit','owner':True}
+            page.evaluate('(me)=>window.viewerEvent({you:me,host:me,present:[me]})',person)
+            expect(page.locator('.num')).to_have_text('1')
+            page.evaluate('window.viewerEvent(null)')
+            expect(page.locator('.hint')).to_contain_text('名單暫缺')
+            press(page,'people');press(page,'alone')
+            page.wait_for_timeout(200)
+            # Joining places one avatar. Walking to the first letter moves it once.
+            assert calls[-1]=='leave' and calls.count('collect')==1,calls
+            assert len(positions)==2 and positions[0]!=positions[1],positions
+            assert page.evaluate('window.VenturoRoom.room()')==dict(mode='solo',id='lodge',mask=0)
+            assert not errors,errors
+            print('denied read, manual retry, absent roster, manual refresh, collection, restored roster, exit passed',flush=True)
+        finally:
+            ctx.close()
+            host.stdin.close()
+            assert host.wait(timeout=10)==0
+
 def tabs(browser):
     a,errors,urls=create(browser,960,710)
     press(a,'people')
@@ -105,5 +164,5 @@ def tabs(browser):
 if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
-        try:test(browser);tabs(browser)
+        try:roster_optional(browser);test(browser);tabs(browser)
         finally:browser.close()

@@ -2,7 +2,7 @@
 
 Three toy-scale rooms, a traveler and a small animal friend. Find nine objects, read their stories and print a postcard with all three stamps. The browser game is self-contained, including Three.js and the fallback artwork.
 
-[Get the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.0/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.0/venturo-mini-muse.zip) · [Game entry point](../src/game.mjs)
+[Get the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.1/venturo-mini-muse.zip) · [Game entry point](../src/game.mjs)
 
 ## Ask your Muse
 
@@ -15,6 +15,8 @@ You can also give Muse the release ZIP and the same request. Keep the system's u
 The game interface and short stories are in Traditional Chinese. The tabs are Pine Lodge, Corner Café and Book Studio from left to right. Click gold pins to collect objects, or touch the floor to walk. Use the bottom left panel to read clues. Change outfits, wave, switch views and take pictures along the bottom. The controls at the top right switch the time of day, invite a local practice visitor or open your backpack. Keyboard shortcuts include 1–3 for rooms, WASD to walk, C for costumes, V for the view and P for a picture.
 
 The browser demo uses BroadcastChannel to practice with a second tab in the same browser. For remote friends, the Space owner privately invites a Muse connection with **Can use**. Both people open the same room and select the two-person icon and 一起玩. A **Can view** guest can watch the shared hunt. Only the owner can restart a shared round. [Meta sharing guide](https://www.meta.com/help/superintelligence/2074655449783957/)
+
+Version 1.0.1 checks access through the signed room action even when Muse cannot provide a roster. If you see 名單暫缺, open the two-person menu and select 更新進度 to refresh the shared collection. The game hides attendance until a roster becomes available. To update an unmodified v1.0.0 installation, verify the package, replace only `client/src/game.js` in the existing private Space and rebuild. No new migration is needed.
 
 ![The glowing library after three discoveries](library.png)
 

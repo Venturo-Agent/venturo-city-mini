@@ -85,3 +85,135 @@ test('a failed read cleanly drops the channel without writing',async()=>{
  session.close()
  assert.deepEqual([stops,calls,bad],[1,0,1])
 })
+
+test('practice channel without server verification stops on loss of identity',async()=>{
+ const me={id:'test',owner:true,role:'edit'}
+ const view={you:me,host:me,present:[me]}
+ const state={round:0,revision:0,mask:0,players:[],access:'host'}
+ const calls=[],failures=[],seen=[]
+ let emit,stops=0
+ const session=joinSpace({
+   subscribe(fn){emit=fn;fn(null);return ()=>stops++},
+   async read(){calls.push('read');return state},
+   async act(cmd){calls.push(cmd.op);return state}
+ },'lodge',{x:0,z:0},v=>seen.push(v.online),kind=>failures.push(kind))
+ emit(view)
+ await wait(25)
+ assert.deepEqual(calls,['read','pose'])
+ assert.deepEqual(seen,[1,1])
+ emit(null)
+ emit(view)
+ session.sendPose({x:0,z:0})
+ assert.equal(session.act('collect',0),false)
+ session.close()
+ await wait(15)
+ assert.deepEqual([failures,stops,calls],[['viewer'],1,['read','pose']])
+})
+
+test('signed rooms do not depend on a roster or replay stale visitors as online',async()=>{
+ const me={id:'owner',role:'edit',owner:true}
+ const peer={id:'visitor',role:'use',owner:false}
+ const view={you:me,present:[me,peer],host:me}
+ const state={round:0,revision:0,mask:0,players:[{actor:'peer:visitor',x:1,z:0,palette:2,wave:0}],access:'host'}
+ for(const availability of ['null','silent','throws','normal']){
+   const calls=[],seen=[],failed=[]
+   let emit
+   const channel=joinSpace({
+     type:'space',
+     subscribe(fn){
+       emit=fn
+       if(availability==='throws')throw Error('roster unavailable')
+       if(availability==='normal')fn(view)
+       else if(availability==='null')fn(null)
+       return ()=>{}
+     },
+     read:async()=>{calls.push('read');return state},
+     act:async cmd=>{calls.push(cmd.op);return state},
+   },'lodge',{x:0,z:0},v=>seen.push(v),kind=>failed.push(kind))
+   await wait(25)
+   assert.deepEqual(calls,['read','pose'])
+   if(availability==='normal'){
+     assert.equal(seen.at(-1).online,2)
+     assert.equal(seen.at(-1).players.length,1)
+     emit(null)
+     await wait(10)
+   }
+   assert.equal(seen.at(-1).online,null)
+   assert.equal(seen.at(-1).players.length,0)
+   await channel.refresh()
+   assert.equal(calls.at(-1),'read')
+   if(availability!=='throws'){
+     emit(view)
+     await wait(10)
+     assert.equal(seen.at(-1).online,2)
+     assert.equal(seen.at(-1).players.length,1)
+   }
+   assert.deepEqual(failed,[])
+   channel.close()
+   await wait(10)
+   assert.equal(calls.at(-1),'leave')
+ }
+})
+
+test('no roster grants no rights, denied reads and read-only records cannot cause writes',async()=>{
+ for(const denied of [false,true]){
+   const failed=[],shown=[],writes=[]
+   const session=joinSpace({
+     type:'space',subscribe(fn){fn(null);return ()=>{}},
+     async read(){
+       if(denied)throw Error('private cause')
+       return {access:'watch',mask:0,round:0,revision:0,players:[]}
+     },
+     act(cmd){writes.push(cmd)}
+   },'library',{x:0,z:0},v=>shown.push(v.access),kind=>failed.push(kind))
+   await wait(20)
+   assert.equal(session.act('collect',1),false)
+   assert.equal(session.act('reset'),false)
+   session.sendPose({x:0,z:0})
+   session.close()
+   await wait(10)
+   assert.deepEqual(writes,[])
+   assert.deepEqual(failed,denied?['read']:[])
+   assert.deepEqual(shown,denied?[]:['watch'])
+ }
+})
+
+test('room errors identify the failed step, keep private SDK errors out of the UI and do not replay',async()=>{
+ const me={id:'owner',owner:true,role:'edit'}
+ const view={you:me,host:me,present:[me]}
+ const state={round:0,revision:0,mask:0,players:[],access:'host'}
+ for(const kind of ['read','format','pose','progress']){
+   let stops=0,attempts=0
+   const failure=Promise.withResolvers()
+   const session=joinSpace({
+     subscribe(fn){fn(view);return ()=>stops++},
+     async read(){
+       if(kind==='read')throw Error('private detail')
+       return kind==='format'?{...state,mask:-1}:state
+     },
+     async act(){
+       attempts++
+       throw Error('private detail')
+     }
+   },'lodge',kind==='pose'?{x:1,z:1}:null,v=>{
+     if(kind==='progress')session.act('collect',1)
+   },failure.resolve)
+   const error=await failure.promise
+   assert.equal(error,kind)
+   session.close()
+   assert.equal(stops,1)
+   assert.equal(attempts,['pose','progress'].includes(kind)?1:0)
+ }
+})
+
+test('only numeric error statuses pass from server failures to the game',async()=>{
+ for(const status of [403,503,'<untrusted>',699]){
+   const failure=Promise.withResolvers()
+   const session=joinSpace({
+     type:'space',subscribe:()=>()=>{},
+     async read(){throw Object.assign(Error('private'),{status,detail:'private'})},
+   },'lodge',null,()=>assert.fail(),(...info)=>failure.resolve(info))
+   assert.deepEqual(await failure.promise,['read',typeof status==='number'&&status<=599?status:undefined])
+   session.close()
+ }
+})
