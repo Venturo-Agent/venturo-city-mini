@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS mini_trails (
+  space TEXT NOT NULL, room TEXT NOT NULL, round INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 0, mask INTEGER NOT NULL DEFAULT 0 CHECK(mask BETWEEN 0 AND 7),
+  PRIMARY KEY (space, room)
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS mini_visitors (
+  space TEXT NOT NULL, actor TEXT NOT NULL, room TEXT NOT NULL,
+  x REAL NOT NULL, z REAL NOT NULL, palette INTEGER NOT NULL,
+  wave INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (space, actor)
+);

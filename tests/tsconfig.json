@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target":"ES2022", "module":"Preserve", "moduleResolution":"bundler",
+    "allowJs":true, "verbatimModuleSyntax":true, "noEmit":true, "strict":true,
+    "noUnusedLocals":true, "noUnusedParameters":true, "noFallthroughCasesInSwitch":true,
+    "noUncheckedIndexedAccess":true, "noImplicitOverride":true, "isolatedModules":true,
+    "skipLibCheck":true, "jsx":"react-jsx", "lib":["DOM","ES2022"]
+  },
+  "include":["sdk-fixture.d.ts","../muse/space/server/src/**/*","../muse/space/client/src/**/*"]
+}

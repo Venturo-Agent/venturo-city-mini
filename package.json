@@ -1,0 +1,30 @@
+{
+  "name": "venturo-city-mini",
+  "version": "1.0.0",
+  "description": "A three-room cooperative keepsake hunt, for Muse Spaces and the browser",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsc -p tests/tsconfig.json && node --test tests/*.test.mjs",
+    "preview": "python3 -B preview.py",
+    "pack:space": "python3 -B pack.py"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-orm": "0.45.2",
+    "esbuild": "0.27.7",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "typescript": "5.9.3",
+    "zod": "4.4.3"
+  }
+}
