@@ -29,9 +29,15 @@ const app=await build({
         export function createActionClient(){
           return {miniRead:args=>window.callAction('read',args),miniAct:args=>window.callAction('act',args)}
         }
+        export async function getSpaceViewer(){
+          window.snapshots=(window.snapshots||0)+1
+          return window.readPresence ? window.readPresence() : window.fakeViewer
+        }
         export function subscribeSpaceViewer(fn){
           window.viewerEvent=fn
-          fn(window.fakeViewer)
+          // A stable page-level roster need not generate another event per room.
+          window.subscriptions=(window.subscriptions||0)+1
+          if(!window.changesOnly||window.subscriptions===1)fn(window.fakeViewer)
           return ()=>{window.viewerEvent=null}
         }`}))
       build.onResolve({filter:/^\.\/game\.js$/},()=>({path:process.cwd()+'/dist/game.js'}))

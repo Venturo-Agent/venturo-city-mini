@@ -2,7 +2,7 @@
 
 Three toy-scale rooms, a traveler and a small animal friend. Find nine objects, read their stories and print a postcard with all three stamps. The browser game is self-contained, including Three.js and the fallback artwork.
 
-[Get the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini-muse.zip) · [Game entry point](../src/game.mjs)
+[Get the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.3/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.3/venturo-mini-muse.zip) · [Game entry point](../src/game.mjs)
 
 ## Ask your Muse
 
@@ -18,7 +18,7 @@ The browser demo uses BroadcastChannel to practice with a second tab in the same
 
 The Space checks access through a signed action even when Muse cannot provide a roster. If you see 名單暫缺, open the two-person menu and select 更新進度 to refresh the shared collection. The game hides attendance until a roster becomes available.
 
-Version 1.0.2 fixes the first visit to a room that has no progress row yet. To update an unmodified 1.0.0 or 1.0.1 installation, verify the package, back up and replace only `server/src/actions.ts` and `client/src/game.js` in the same private Space, then rebuild. No new migration is needed.
+Version 1.0.3 reads the current Muse roster when room changes produce no new presence event. To update a stock 1.0.2 Space, verify the package and back up and replace `client/src/App.tsx` and `client/src/game.js`. For versions 1.0.0 and 1.0.1, also update `server/src/actions.ts` for empty rooms. Rebuild the same private Space. No new migration is needed.
 
 ![The glowing library after three discoveries](library.png)
 

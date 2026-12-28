@@ -37,7 +37,7 @@ def test(browser):
                 page=ctx.new_page();pages[who]=page
                 page.on('pageerror',lambda err:errors.append(str(err)))
                 page.on('request',lambda req:errors.append(req.url) if req.url.startswith('http') else None)
-                page.add_init_script('window.fakeViewer='+json.dumps(view(who)))
+                page.add_init_script('window.changesOnly=true;window.fakeViewer='+json.dumps(view(who)))
                 page.expose_function('callAction',lambda method,args,name=who:forward(name,method,args))
                 page.goto(address.as_uri(),wait_until='domcontentloaded');ready(page)
             a,b=pages.values()
@@ -54,10 +54,23 @@ def test(browser):
             shot(a,'together');shot(b,'together-phone')
             print('cross-context',a.evaluate('window.VenturoRoom.room()'),b.evaluate('window.VenturoRoom.room()'),flush=True)
             assert any(data.get('op')=='pose' and data['pose']['palette']==1 and data['pose']['wave']>0 for who,_,data in sent if who=='friend')
+            # Keep the roster unchanged and withhold all viewer notifications.
+            # Each room must render the current snapshot, including a return visit.
+            jobs.clear()
+            for name in ['cafe','library']:
+                press(a,'room/'+name)
+                expect(a.locator('.hint')).to_contain_text('1 人同房 · 2 人在線',timeout=9000)
+                assert a.evaluate('window.VenturoRoom.room()')==dict(id=name,mask=0,mode='space')
+                assert b.evaluate('window.VenturoRoom.room().mask')==5
+            assert a.evaluate('window.snapshots')==2
+            shot(a,'room-switch')
             press(a,'room/cafe');sync()
             assert a.evaluate('window.VenturoRoom.room().mask')==0
             assert b.evaluate('window.VenturoRoom.room().mask')==5
-            press(a,'room/lodge');sync();progress(a,5)
+            press(a,'room/lodge')
+            expect(a.locator('.hint')).to_contain_text('2 人同房 · 2 人在線',timeout=9000)
+            sync();progress(a,5)
+            print('stable presence through lodge / cafe / library / cafe / lodge passed',flush=True)
             identities['friend']['role']='view'
             b.evaluate("(v)=>window.viewerEvent(v,{type:'change'})",view('friend'))
             sync()
@@ -142,6 +155,28 @@ def roster_optional(browser):
             assert calls[-1]=='leave' and calls.count('collect')==1,calls
             assert len(positions)==2 and positions[0]!=positions[1],positions
             assert page.evaluate('window.VenturoRoom.room()')==dict(mode='solo',id='lodge',mask=0)
+            # A delayed snapshot must never replace a newer event or reopen a closed room.
+            page.evaluate("""()=>{window.changesOnly=true;window.readPresence=()=>new Promise(r=>window.finishRead=r)}""")
+            press(page,'people');press(page,'join')
+            expect(page.locator('.hint')).to_contain_text('名單暫缺')
+            page.wait_for_function('typeof window.finishRead==="function"',timeout=3000)
+            page.evaluate('(me)=>window.viewerEvent({you:me,host:me,present:[me]})',person)
+            expect(page.locator('.num')).to_have_text('1')
+            page.evaluate("""me=>window.finishRead({you:me,host:me,present:[me,{id:'old',role:'use'}]})""",person)
+            page.wait_for_timeout(250)
+            expect(page.locator('.num')).to_have_text('1')
+            page.evaluate('()=>{window.finishRead=null}')
+            press(page,'room/library')
+            page.wait_for_function('typeof window.finishRead==="function"',timeout=3000)
+            expect(page.locator('.hint')).to_contain_text('名單暫缺')
+            press(page,'people');press(page,'alone')
+            page.wait_for_timeout(300)
+            before=len(calls)
+            page.evaluate('me=>window.finishRead({you:me,host:me,present:[me]})',person)
+            page.wait_for_timeout(250)
+            assert len(calls)==before and page.evaluate('window.VenturoRoom.room().mode')=='solo'
+            assert page.evaluate('window.viewerEvent===null')
+            print('late snapshot after live notification and after departure ignored',flush=True)
             assert not errors,errors
             print('denied read, manual retry, absent roster, manual refresh, collection, restored roster, exit passed',flush=True)
         finally:

@@ -4,7 +4,7 @@
 
 ![A traveler and a white fox in the mountain lodge](docs/lodge.png)
 
-[Download the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini-muse.zip) · [English guide](docs/english.md) · [API](docs/api.md)
+[Download the offline game](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.3/venturo-mini.html) · [Muse package](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.3/venturo-mini-muse.zip) · [English guide](docs/english.md) · [API](docs/api.md)
 
 ## 在 Muse 裡玩
 
@@ -12,9 +12,9 @@
 
 > 請從 https://github.com/Venturo-Agent/venturo-city-mini 依 SKILL.md 安裝「漫途市 Mini」，建立一個私人遊戲空間，放到我的 Muse 側欄。若已經有同一個遊戲，請給我原來的入口。不要公開、邀人或改其他空間。
 
-也可以把 [Muse 安裝包](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.2/venturo-mini-muse.zip)交給 Muse，請它依包內說明建立私人 Space。保留平台原本的確認步驟。要自己檢查內容，可先看[安裝與資料範圍](SKILL.md)和[多人原理](docs/muse.md)。
+也可以把 [Muse 安裝包](https://github.com/Venturo-Agent/venturo-city-mini/releases/download/v1.0.3/venturo-mini-muse.zip)交給 Muse，請它依包內說明建立私人 Space。保留平台原本的確認步驟。要自己檢查內容，可先看[安裝與資料範圍](SKILL.md)和[多人原理](docs/muse.md)。
 
-**已經安裝過**　v1.0.2 修正第一次進空房可能出現的 500 錯誤。請 Muse 在原有的 v1.0.0 或 v1.0.1 Space 核對版本和安裝包，備份後只更新 `server/src/actions.ts`、`client/src/game.js` 並重建。保留資料與分享設定，無需重跑資料庫遷移。自己改過程式時，請先合併修改。
+**已經安裝過**　v1.0.3 修正換房後在線人數消失的問題。請 Muse 在原空間核對版本和安裝包。從 v1.0.2 更新，只需備份再替換 `client/src/App.tsx` 和 `client/src/game.js`，更早的版本還要更新 `server/src/actions.ts` 以修正空房讀取。重新建置即可，不必重新建立資料表或改分享設定。自己改過程式時，請先合併修改。
 
 **驗證範圍**　已在一個私人 Muse Space 打開三間房，實測房主加入空房、看到在場人數和共同進度，再回到單人。雙人共同收集是在兩個獨立瀏覽器環境，以模擬身分和事件、實際 React 入口、遊戲程式、Drizzle libSQL 驅動及記憶體 SQLite 測試。真實跨帳號連線及各裝置表現仍需在自己的 Muse 確認。
 

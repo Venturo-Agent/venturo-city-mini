@@ -279,7 +279,7 @@ export function mountMini(container,connection=null){
  }
  function help(){
    show('help','漫途市 Mini','star',
-    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.2 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
+    '<p>點金色標記拿物品，收齊三件可蓋章。點地面移動，拖曳旋轉，滑輪或雙指縮放。</p><p class="muted">方向鍵或 WASD 走路，按 1、2、3 換房，空白鍵揮手，J 開手帳，P 拍照，Esc 關閉。存檔留在這個裝置與瀏覽器。</p><p class="muted">v1.0.3 · MIT · Made with Three.js</p>'+action('close','回到遊戲'))
  }
  const notebook=journal({root,bridge,capabilities,show,close,note,button:action,alt,scope:visit?'guest':'owner',guest:!!visit,clue:()=>place().labels.find((_,i)=>!(mask()&(1<<i)))})
  function click(command){

@@ -35,6 +35,8 @@ declare module '@hatch/space-sdk/client' {
   type Box = import('react').ComponentType<import('react').PropsWithChildren<{maxWidth?:string}>>
   export const OneScreen: Box & {Fill:Box}
   type Person = { id:string; owner:boolean; role:'view'|'use'|'edit' }
-  export function subscribeSpaceViewer(fn:(v:null|{you:Person;present:readonly Person[];host:Person}, event?:unknown)=>void):()=>void
+  type Viewer = {you:Person;present:readonly Person[];host:Person}
+  export function getSpaceViewer():Promise<Viewer|null>
+  export function subscribeSpaceViewer(fn:(v:Viewer|null, event?:unknown)=>void):()=>void
 }
 declare module '*.css'
